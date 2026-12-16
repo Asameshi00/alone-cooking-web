@@ -244,22 +244,149 @@ INGREDIENT_ALIASES: dict[str, str] = {
 }
 
 
-def find_category_keywords(ingredient: str) -> list[str]:
+# 対応表に該当しない食材のアイコン
+DEFAULT_INGREDIENT_ICON = "🍽️"
+
+# 対応表のキーごとの表示用アイコン（絵文字）。キーは INGREDIENT_CATEGORY_KEYWORDS と一致させる
+INGREDIENT_ICONS: dict[str, str] = {
+  # 肉・肉加工品
+  "豚肉": "🥩",
+  "豚バラ": "🥓",
+  "牛肉": "🥩",
+  "鶏肉": "🍗",
+  "鶏むね肉": "🍗",
+  "鶏もも肉": "🍗",
+  "ささみ": "🍗",
+  "手羽": "🍗",
+  "ひき肉": "🥩",
+  "ベーコン": "🥓",
+  "ハム": "🍖",
+  "ソーセージ": "🌭",
+  # 魚介・魚介加工品
+  "鮭": "🐟",
+  "さば": "🐟",
+  "あじ": "🐟",
+  "いわし": "🐟",
+  "さんま": "🐟",
+  "ぶり": "🐟",
+  "鯛": "🐟",
+  "まぐろ": "🐟",
+  "たら": "🐟",
+  "かつお": "🐟",
+  "えび": "🦐",
+  "いか": "🦑",
+  "たこ": "🐙",
+  "あさり": "🦪",
+  "ホタテ": "🦪",
+  "牡蠣": "🦪",
+  "しじみ": "🦪",
+  "かに": "🦀",
+  "しらす": "🐟",
+  "たらこ": "🐟",
+  "ツナ": "🥫",
+  "ちくわ": "🍥",
+  "かまぼこ": "🍥",
+  # 野菜
+  "玉ねぎ": "🧅",
+  "にんじん": "🥕",
+  "じゃがいも": "🥔",
+  "キャベツ": "🥬",
+  "トマト": "🍅",
+  "ミニトマト": "🍅",
+  "きゅうり": "🥒",
+  "なす": "🍆",
+  "白菜": "🥬",
+  "大根": "🥬",
+  "ほうれん草": "🥬",
+  "小松菜": "🥬",
+  "ブロッコリー": "🥦",
+  "ピーマン": "🫑",
+  "パプリカ": "🫑",
+  "もやし": "🌱",
+  "長ねぎ": "🌿",
+  "ニラ": "🌿",
+  "かぼちゃ": "🎃",
+  "さつまいも": "🍠",
+  "里芋": "🥔",
+  "長芋": "🥔",
+  "ごぼう": "🥕",
+  "れんこん": "🥔",
+  "レタス": "🥬",
+  "アスパラガス": "🌱",
+  "オクラ": "🌱",
+  "ゴーヤ": "🥒",
+  "ズッキーニ": "🥒",
+  "セロリ": "🥬",
+  "水菜": "🥬",
+  "春菊": "🥬",
+  "チンゲン菜": "🥬",
+  "カリフラワー": "🥦",
+  "とうもろこし": "🌽",
+  "枝豆": "🫛",
+  "いんげん": "🫛",
+  "そら豆": "🫛",
+  "たけのこ": "🎋",
+  "かぶ": "🥬",
+  "アボカド": "🥑",
+  "生姜": "🫚",
+  "にんにく": "🧄",
+  "大葉": "🌿",
+  "みょうが": "🌿",
+  "豆苗": "🌱",
+  # きのこ
+  "しいたけ": "🍄",
+  "しめじ": "🍄",
+  "えのき": "🍄",
+  "エリンギ": "🍄",
+  "まいたけ": "🍄",
+  "なめこ": "🍄",
+  "マッシュルーム": "🍄",
+  # 大豆製品・卵・乳製品
+  "豆腐": "🫘",
+  "厚揚げ": "🫘",
+  "油揚げ": "🫘",
+  "納豆": "🫘",
+  "卵": "🥚",
+  "チーズ": "🧀",
+  "牛乳": "🥛",
+  # その他の食材
+  "こんにゃく": "🍢",
+  "わかめ": "🌊",
+  "ひじき": "🌊",
+  # 果物
+  "りんご": "🍎",
+  "バナナ": "🍌",
+}
+
+
+def resolve_ingredient_key(ingredient: str) -> str | None:
   """
-  食材名に対応するカテゴリ候補キーワードを返す（該当なしは空リスト）
+  食材名を対応表のキーに解決する（該当なしは None）
   完全一致を優先し、なければ食材名に含まれる最長のキー・別名を採用する
   （例: 「国産豚バラ肉」→「豚バラ」、「新たまねぎ」→「玉ねぎ」）
   """
   name = ingredient.strip()
   key = INGREDIENT_ALIASES.get(name, name)
   if key in INGREDIENT_CATEGORY_KEYWORDS:
-    return INGREDIENT_CATEGORY_KEYWORDS[key]
+    return key
 
   # 部分一致は長いものを優先し、「ねぎ」が「玉ねぎ」を奪うような誤マッチを防ぐ
   # (一致した文字列の長さ, 対応表のキー)
   candidates = [(len(k), k) for k in INGREDIENT_CATEGORY_KEYWORDS if k in name]
   candidates += [(len(a), INGREDIENT_ALIASES[a]) for a in INGREDIENT_ALIASES if a in name]
   if not candidates:
-    return []
+    return None
   _, longest = max(candidates, key=lambda c: c[0])
-  return INGREDIENT_CATEGORY_KEYWORDS[longest]
+  return longest
+
+
+def find_category_keywords(ingredient: str) -> list[str]:
+  """食材名に対応するカテゴリ候補キーワードを返す（該当なしは空リスト）"""
+  key = resolve_ingredient_key(ingredient)
+  return INGREDIENT_CATEGORY_KEYWORDS[key] if key is not None else []
+
+
+def find_ingredient_icon(ingredient: str) -> str:
+  """食材名に対応するアイコン（絵文字）を返す（該当なしは DEFAULT_INGREDIENT_ICON）"""
+  key = resolve_ingredient_key(ingredient)
+  return INGREDIENT_ICONS[key] if key is not None else DEFAULT_INGREDIENT_ICON

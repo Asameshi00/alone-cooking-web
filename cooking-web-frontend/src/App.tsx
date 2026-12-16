@@ -11,14 +11,14 @@ const App: React.FC = () => {
     const [boardIngredients, setBoardIngredients] = useState<Ingredient[]>([]);
 
     // 戻り値: 追加成功時はtrue、重複時はfalse
-    const addIngredient = useCallback((name: string): boolean => {
+    const addIngredient = useCallback((name: string, icon: string): boolean => {
         let isAdded = false;
         setIngredients((prevIngredients) => {
             const isDuplicate = prevIngredients.some(
                 (ingredient) => ingredient.name.toLowerCase() === name.toLowerCase());
             if (!isDuplicate) {
                 isAdded = true;
-                return [...prevIngredients, { name: name }];
+                return [...prevIngredients, { name: name, icon: icon }];
             }
             return prevIngredients;
         });

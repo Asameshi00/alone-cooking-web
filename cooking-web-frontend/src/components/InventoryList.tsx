@@ -5,7 +5,6 @@
 
 import React, { useCallback } from 'react';
 import { Ingredient } from '../types/ingredient';
-import { getIngredientIcon } from '../constants/ingredientIcons';
 
 /** 食材リストのインタフェース **/
 interface InventoryListProps {
@@ -32,7 +31,7 @@ const InventoryList: React.FC<InventoryListProps> = ({ ingredients, removeIngred
                     onDragStart={(event) => handleDragStart(event, ingredient)}
                     className="flex flex-col items-center gap-1 p-3 bg-gray-100 rounded-md cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow"
                 >
-                    <span className="text-3xl" aria-hidden="true">{getIngredientIcon(ingredient.name)}</span>
+                    <span className="text-3xl" aria-hidden="true">{ingredient.icon}</span>
                     <span className="text-gray-700 font-medium">{ingredient.name}</span>
                     <button
                         onClick={() => removeIngredient(ingredient.name)}
