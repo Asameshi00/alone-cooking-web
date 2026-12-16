@@ -1,0 +1,5 @@
+# 手元（Windows / Mac）の node_modules をコンテナに持ち込まない
+# Vite 8 は OS ごとのネイティブバイナリを使うため、コンテナ内の npm ci の結果を上書きすると起動できなくなる
+node_modules
+dist
+coverage

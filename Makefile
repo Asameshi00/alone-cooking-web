@@ -1,55 +1,82 @@
 FRONTEND_DIR = cooking-web-frontend
 BACKEND_DIR = cooking-web-backend
 
+# Windows / Mac の両方で同じレシピ（sh の構文）を動かすための設定
+# Windows では PowerShell / cmd から実行するとレシピが cmd.exe で実行され、
+# `if [ ... ]` や `rm -rf` が動かない。どこから実行しても Git for Windows の sh で実行させる
+# （bin/sh.exe は Git の Unix コマンドを PATH に入れてから sh を起動するラッパー）
+# Git を標準以外の場所に入れている場合は `make GIT_ROOT=C:/path/to/Git <target>` で上書きできる
+ifeq ($(OS),Windows_NT)
+  GIT_ROOT ?= $(patsubst %/mingw64/libexec/git-core,%,$(shell git --exec-path))
+  ifeq ($(wildcard $(subst $() ,\ ,$(GIT_ROOT))/bin/sh.exe),)
+    $(error Git for Windows の sh.exe が見つかりません。Git をインストールするか、make GIT_ROOT=C:/path/to/Git で場所を指定してください)
+  endif
+  SHELL := $(GIT_ROOT)/bin/sh.exe
+  .SHELLFLAGS := -c
+endif
+
+# 日本語のメッセージは echo ではなく $(info ...) で表示する
+# Windows 版の make は echo などに渡す文字列をシステムの文字コード（CP932）で扱うため、
+# UTF-8 の日本語を echo に渡すと文字化けする。$(info ...) は make 自身が出力するので化けない
+define HELP_TEXT
+使用可能なコマンド
+  run              : フロントとバックエンドを個別に起動方法表示
+  run-frontend     : フロントエンドを起動
+  run-backend      : バックエンドを起動
+  build            : フロントエンドをビルド
+  test             : フロントエンドのテストを実行
+  lint             : フロントとバックエンドのlintを実行
+  lint-frontend    : フロントエンドのリント
+  lint-backend     : バックエンドのリント
+  install          : フロント/バックエンドの依存関係をインストール
+  install-frontend : フロントエンド依存をインストール
+  install-backend  : バックエンド依存をインストール(uv sync)
+  clean-frontend   : フロントの依存関係をクリーンアップ
+  clean-backend    : バックエンドのキャッシュをクリーンアップ
+  list             : フロントエンド依存を表示
+  check-old        : フロントの古い依存を表示
+  check-unused     : フロントの未使用依存を表示
+  update           : フロント依存を更新
+  audit            : フロント依存を監査
+endef
+
 .PHONY: help
 help:
-	@echo "使用可能なコマンド"
-	@echo "  run              : フロントとバックエンドを個別に起動方法表示"
-	@echo "  run-frontend     : フロントエンドを起動"
-	@echo "  run-backend      : バックエンドを起動"
-	@echo "  build            : フロントエンドをビルド"
-	@echo "  test             : フロントエンドのテストを実行"
-	@echo "  lint             : フロントとバックエンドのlintを実行"
-	@echo "  lint-frontend    : フロントエンドのリント"
-	@echo "  lint-backend     : バックエンドのリント"
-	@echo "  install          : フロント/バックエンドの依存関係をインストール"
-	@echo "  install-frontend : フロントエンド依存をインストール"
-	@echo "  install-backend  : バックエンド依存をインストール(uv sync)"
-	@echo "  clean-frontend   : フロントの依存関係をクリーンアップ"
-	@echo "  clean-backend    : バックエンドのキャッシュをクリーンアップ"
-	@echo "  list             : フロントエンド依存を表示"
-	@echo "  check-old        : フロントの古い依存を表示"
-	@echo "  check-unused     : フロントの未使用依存を表示"
-	@echo "  update           : フロント依存を更新"
-	@echo "  audit            : フロント依存を監査"
+	$(info $(HELP_TEXT))
+	@:
 
 .PHONY: run
 run:
-	@echo "別ターミナルで以下を実行してください:"
+	$(info 別ターミナルで以下を実行してください:)
 	@echo "  make run-frontend"
 	@echo "  make run-backend"
 
 .PHONY: run-frontend
 run-frontend:
-	@echo "=== フロントエンドを起動 ==="
+	$(info === フロントエンドを起動 ===)
 	cd $(FRONTEND_DIR) && npm start
 
 .PHONY: run-backend
 run-backend:
-	@echo "=== バックエンドを起動 ==="
+	$(info === バックエンドを起動 ===)
 	cd $(BACKEND_DIR) && uv run uvicorn app.main:app --reload --port 8000
 
 .PHONY: build
 build:
-	@echo "=== フロントエンドのビルド ==="
+	$(info === フロントエンドのビルド ===)
 	cd $(FRONTEND_DIR) && npm run build
 	@echo "Build complete."
 
-.PHONY: test
+.PHONY: test-frontend
 test:
-	@echo "=== フロントエンドのテスト ==="
+	$(info === フロントエンドのテスト ===)
 	cd $(FRONTEND_DIR) && npm test
 	@echo "Test complete."
+
+.PHONY: test-backend
+test:
+	$(info === バックエンドのテスト ===)
+	cd $(BACKEND_DIR) && uv sync && uv run pytest
 
 .PHONY: install
 install: install-frontend install-backend
@@ -57,7 +84,7 @@ install: install-frontend install-backend
 
 .PHONY: install-frontend
 install-frontend:
-	@echo "=== フロントエンド依存のインストール ==="
+	$(info === フロントエンド依存のインストール ===)
 	@if [ "$(filter-out $@ install,$(MAKECMDGOALS))" != "" ]; then \
 		echo "Installing packages: $(filter-out $@ install,$(MAKECMDGOALS))"; \
 		cd $(FRONTEND_DIR) && npm install $(filter-out $@ install,$(MAKECMDGOALS)); \
@@ -68,28 +95,27 @@ install-frontend:
 
 .PHONY: install-backend
 install-backend:
-	@echo "=== バックエンド依存のインストール ==="
+	$(info === バックエンド依存のインストール ===)
 	cd $(BACKEND_DIR) && uv sync
 
 .PHONY: uninstall
 uninstall:
-	@echo "=== フロントエンド依存のアンインストール ==="
+	$(info === フロントエンド依存のアンインストール ===)
+	$(if $(filter-out $@,$(MAKECMDGOALS)),,$(info Package名を指定してください: make uninstall <package>))
 	@if [ "$(filter-out $@,$(MAKECMDGOALS))" != "" ]; then \
 		echo "Uninstalling packages: $(filter-out $@,$(MAKECMDGOALS))"; \
 		cd $(FRONTEND_DIR) && npm uninstall $(filter-out $@,$(MAKECMDGOALS)); \
-	else \
-		echo "Package名を指定してください: make uninstall <package>"; \
 	fi
 
 .PHONY: clean-frontend
 clean-frontend:
-	@echo "=== フロントエンド依存をクリーンアップ ==="
+	$(info === フロントエンド依存をクリーンアップ ===)
 	cd $(FRONTEND_DIR) && npm prune && npm cache clean --force
 	@echo "Clean complete."
 
 .PHONY: clean-backend
 clean-backend:
-	@echo "=== バックエンド依存をクリーンアップ ==="
+	$(info === バックエンド依存をクリーンアップ ===)
 	cd $(BACKEND_DIR) && uv clean
 	cd $(BACKEND_DIR) && rm -rf __pycache__
 	cd $(BACKEND_DIR) && rm -rf app/__pycache__
@@ -102,44 +128,40 @@ clean-backend:
 	cd $(BACKEND_DIR) && rm -rf app/main.pyc
 	@echo "Clean complete."
 
+# $(info ...) はコマンド実行前にまとめて表示されるため、見出しが途中に入る lint は個別ターゲットに分ける
 .PHONY: lint
-lint:
-	@echo "=== フロントエンド lint ==="
-	cd $(FRONTEND_DIR) && npm run lint
-	@echo "=== バックエンド lint ==="
-	cd $(BACKEND_DIR) && uv run ruff check app
-	@echo "Lint complete."
+lint: lint-frontend lint-backend
 
 .PHONY: lint-frontend
 lint-frontend:
-	@echo "=== フロントエンド lint ==="
+	$(info === フロントエンド lint ===)
 	cd $(FRONTEND_DIR) && npm run lint
 	@echo "Lint complete."
 
 .PHONY: lint-backend
 lint-backend:
-	@echo "=== バックエンド lint ==="
+	$(info === バックエンド lint ===)
 	cd $(BACKEND_DIR) && uv run ruff check app
 	@echo "Lint complete."
 
 .PHONY: check-old
 check-old:
-	@echo "=== フロントエンドの古い依存 ==="
+	$(info === フロントエンドの古い依存 ===)
 	cd $(FRONTEND_DIR) && npm outdated
 
 .PHONY: check-unused
 check-unused:
-	@echo "=== フロントエンドの未使用依存 ==="
+	$(info === フロントエンドの未使用依存 ===)
 	cd $(FRONTEND_DIR) && npx depcheck
 
 .PHONY: audit
 audit:
-	@echo "=== フロントエンド依存の監査 ==="
+	$(info === フロントエンド依存の監査 ===)
 	cd $(FRONTEND_DIR) && npm audit
 
 .PHONY: update
 update:
-	@echo "=== フロントエンド依存の更新 ==="
+	$(info === フロントエンド依存の更新 ===)
 	cd $(FRONTEND_DIR) && npm update
 
 # 引数をそのまま渡すための設定

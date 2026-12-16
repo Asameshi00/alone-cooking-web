@@ -22,6 +22,28 @@
 - デプロイ: vercel
 - タスク・スケジュール管理: Notion
 
+### セットアップ
+Windows・Mac のどちらでも、リポジトリ直下で同じ `make` コマンドを使えます。
+
+| ツール | Mac | Windows |
+|---|---|---|
+| make | Xcode Command Line Tools に同梱（`xcode-select --install`） | `winget install ezwinports.make` |
+| Git | Xcode Command Line Tools に同梱 | [Git for Windows](https://gitforwindows.org/)（make のレシピ実行に使う sh が含まれる） |
+| uv | `brew install uv` | `winget install astral-sh.uv` |
+| Node.js / npm | `brew install node` | `winget install OpenJS.NodeJS.LTS` |
+
+インストール後はターミナルを開き直してから実行します。
+
+```bash
+make install       # フロント・バックエンドの依存関係をインストール
+make run-backend   # バックエンドを起動（http://localhost:8000）
+make run-frontend  # 別ターミナルでフロントエンドを起動（http://localhost:3000）
+make help          # 使えるコマンドの一覧
+```
+
+- Windows では Git Bash・PowerShell・コマンドプロンプトのどこから実行しても、レシピは Git for Windows の sh で実行されます。
+- Git を標準以外の場所に入れている場合は `make GIT_ROOT=C:/path/to/Git <コマンド>` で場所を指定します。
+
 ### 使用ツール
 - バージョン管理: Git
 - ソースコード管理: GitHub
