@@ -5,6 +5,7 @@
 
 import React, { useCallback, useState } from 'react';
 import { Ingredient } from '../types/ingredient';
+import { getIngredientIcon } from '../constants/ingredientIcons';
 
 /** まな板のプロパティ **/
 interface CuttingBoardProps {
@@ -62,6 +63,7 @@ const CuttingBoard: React.FC<CuttingBoardProps> = ({
                                 key={ingredient.name}
                                 className="flex items-center gap-2 px-3 py-1 bg-white rounded-full shadow-sm border border-amber-300"
                             >
+                                <span aria-hidden="true">{getIngredientIcon(ingredient.name)}</span>
                                 <span className="text-gray-700">{ingredient.name}</span>
                                 <button
                                     onClick={() => removeFromBoard(ingredient.name)}

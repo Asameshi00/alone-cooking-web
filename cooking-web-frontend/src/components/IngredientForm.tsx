@@ -3,6 +3,7 @@
  */
 
 import React, { useState, useCallback } from 'react';
+import { getIngredientIcon } from '../constants/ingredientIcons';
 
 /** 食材追加のプロパティ **/
 interface IngredientFormProps {
@@ -38,7 +39,11 @@ const IngredientForm: React.FC<IngredientFormProps> = ({ addIngredient }) => {
     return (
         <div>
             <form onSubmit={handleSubmit} className="flex gap-3 mb-4">
-                <div>
+                <div className="flex items-center gap-2">
+                    {/* 入力中の食材名に対応するアイコンをプレビュー表示する */}
+                    <span className="text-2xl w-8 text-center" aria-hidden="true">
+                        {ingredientName.trim() ? getIngredientIcon(ingredientName) : ''}
+                    </span>
                     <input
                         type="text"
                         value={ingredientName}
