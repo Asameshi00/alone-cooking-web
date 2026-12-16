@@ -1,6 +1,6 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "Alone Cook",
+  "name": "Alone Cook | 一人暮らし向け自炊レシピ検索サイト",
   "icons": [
     {
       "src": "favicon.ico",

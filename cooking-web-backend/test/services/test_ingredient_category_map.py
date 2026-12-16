@@ -8,9 +8,13 @@ import httpx
 import pytest
 
 from app.services.ingredient_category_map import (
+  DEFAULT_INGREDIENT_ICON,
   INGREDIENT_ALIASES,
   INGREDIENT_CATEGORY_KEYWORDS,
+  INGREDIENT_ICONS,
   find_category_keywords,
+  find_ingredient_icon,
+  resolve_ingredient_key,
 )
 
 
@@ -42,6 +46,29 @@ def test_表記ゆれや修飾語つきでも対応表のキーに寄せられ�
 
 def test_対応表にない食材は空リスト():
   assert find_category_keywords("ドラゴンフルーツ") == []
+
+
+def test_アイコン表のキーは対応表のキーと一致する():
+  assert set(INGREDIENT_ICONS) == set(INGREDIENT_CATEGORY_KEYWORDS)
+
+
+@pytest.mark.parametrize(
+  ("ingredient", "expected_key", "expected_icon"),
+  [
+    ("タマネギ", "玉ねぎ", "🧅"),
+    ("国産豚バラ肉", "豚バラ", "🥓"),
+    ("鯖", "さば", "🐟"),
+    (" 卵 ", "卵", "🥚"),
+  ],
+)
+def test_表記ゆれを寄せたキーのアイコンを返す(ingredient, expected_key, expected_icon):
+  assert resolve_ingredient_key(ingredient) == expected_key
+  assert find_ingredient_icon(ingredient) == expected_icon
+
+
+def test_対応表にない食材はキーなしでデフォルトアイコン():
+  assert resolve_ingredient_key("ドラゴンフルーツ") is None
+  assert find_ingredient_icon("ドラゴンフルーツ") == DEFAULT_INGREDIENT_ICON
 
 
 @pytest.mark.skipif(
