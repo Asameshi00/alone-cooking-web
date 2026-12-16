@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { API_BASE_URL } from "../constants/api";
 import { DEFAULT_INGREDIENT_ICON, IngredientResolveResult, IngredientResolveResultRaw } from "../types/ingredient";
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 /** 入力が止まってからアイコンを問い合わせるまでの待ち時間（ミリ秒） */
 const PREVIEW_DEBOUNCE_MS = 300;
@@ -44,10 +44,10 @@ export const useIngredientIconPreview = (name: string): string => {
     }
   }, []);
 
+  const target = name.trim();
+
   useEffect(() => {
-    const target = name.trim();
     if (!target) {
-      setIcon("");
       return;
     }
 
@@ -57,7 +57,8 @@ export const useIngredientIconPreview = (name: string): string => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [name, updateIcon]);
+  }, [target, updateIcon]);
 
-  return icon;
+  // 空欄のときは effect で state を消さず、表示側で空文字にする（effect 内の setState は描画が二度走るため）
+  return target ? icon : "";
 };

@@ -2,7 +2,7 @@
  * まな板の食材で検索したレシピ・動画の一覧を表示する画面
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { IngredientSearchResult } from '../../types/recipe';
 import { useFavorites } from '../../hooks/useFavorites';
@@ -18,25 +18,27 @@ const Result: React.FC = () => {
     const results = (location.state as ResultLocationState | null)?.results ?? [];
 
     const { favorites, fetchFavorites } = useFavorites();
-    const [favoriteKeys, setFavoriteKeys] = useState<Set<string>>(new Set());
+    // この画面で登録/解除した結果（キー → お気に入りかどうか）。取得済みの一覧に上書きして表示する
+    const [toggledKeys, setToggledKeys] = useState<Map<string, boolean>>(new Map());
 
     // お気に入りを取得
     useEffect(() => {
         fetchFavorites(DEMO_USER_ID);
     }, [fetchFavorites]);
 
-    // お気に入りのキーを更新
-    useEffect(() => {
-        setFavoriteKeys(new Set(favorites.map((f) => `${f.kind}:${f.itemId}`)));
-    }, [favorites]);
+    // 取得したお気に入りと、この画面での登録/解除からキー集合を組み立てる
+    // （effect の中で setState すると描画が二度走るため、state を同期させずに毎回導出する）
+    const favoriteKeys = useMemo(() => {
+        const keys = new Set(favorites.map((f) => `${f.kind}:${f.itemId}`));
+        toggledKeys.forEach((nowFavorite, key) => {
+            if (nowFavorite) keys.add(key); else keys.delete(key);
+        });
+        return keys;
+    }, [favorites, toggledKeys]);
 
     // 一覧のキー集合をその場で更新する（APIへの登録/解除はFavoriteButton側で完結している）
     const toggleKey = (key: string, nowFavorite: boolean) => {
-        setFavoriteKeys((prev) => {
-            const next = new Set(prev);
-            if (nowFavorite) next.add(key); else next.delete(key);
-            return next;
-        });
+        setToggledKeys((prev) => new Map(prev).set(key, nowFavorite));
     };
 
     if (results.length === 0) {

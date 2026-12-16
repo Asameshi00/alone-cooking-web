@@ -39,14 +39,15 @@ services:
     ports:
       - "3000:3000"
     environment:
-      HOST: 0.0.0.0
-      WATCHPACK_POLLING: "true"
-      REACT_APP_API_BASE_URL: http://localhost:8000/api/v1
+      # ボリューム越しのファイル変更を Vite に検知させる（vite.config.ts の server.watch.usePolling）
+      CHOKIDAR_USEPOLLING: "true"
+      VITE_API_BASE_URL: http://localhost:8000/api/v1
     depends_on:
       - backend
     volumes:
       - ./cooking-web-frontend/src:/app/src
       - ./cooking-web-frontend/public:/app/public
+      - ./cooking-web-frontend/index.html:/app/index.html
   pgadmin:
     image: dpage/pgadmin4
     container_name: cooking-web-pgadmin

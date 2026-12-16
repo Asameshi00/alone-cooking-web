@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { API_BASE_URL } from "../constants/api";
 import { Favorite, FavoriteItem, FavoriteKind, FavoriteRaw } from "../types/favorite";
 
 // お気に入りの状態管理を行うカスタムフックの型定義
@@ -12,7 +13,6 @@ interface UseFavoritesReturn {
 }
 
 // バックエンドAPIのURL
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 // バックエンドAPIのレスポンスをFavorite型に変換する
 const mapRawToFavorite = (raw: FavoriteRaw): Favorite => ({
