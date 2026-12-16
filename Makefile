@@ -24,7 +24,8 @@ define HELP_TEXT
   run-frontend     : フロントエンドを起動
   run-backend      : バックエンドを起動
   build            : フロントエンドをビルド
-  test             : フロントエンドのテストを実行
+  test-frontend    : フロントエンドのテストを実行
+  test-backend     : バックエンドのテストを実行
   lint             : フロントとバックエンドのlintを実行
   lint-frontend    : フロントエンドのリント
   lint-backend     : バックエンドのリント
@@ -68,13 +69,13 @@ build:
 	@echo "Build complete."
 
 .PHONY: test-frontend
-test:
+test-frontend:
 	$(info === フロントエンドのテスト ===)
 	cd $(FRONTEND_DIR) && npm test
 	@echo "Test complete."
 
 .PHONY: test-backend
-test:
+test-backend:
 	$(info === バックエンドのテスト ===)
 	cd $(BACKEND_DIR) && uv sync && uv run pytest
 
