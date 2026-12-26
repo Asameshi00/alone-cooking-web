@@ -36,8 +36,10 @@ const renderResult = () =>
         </MemoryRouter>,
     );
 
-const videoLink = (index: number) => screen.getAllByRole('link', { name: '動画を見る' })[index];
+const videoLink = (index: number) => screen.getAllByRole('link', { name: 'YouTubeで見る' })[index];
 const filterCheckbox = () => screen.getByRole('checkbox', { name: '「よく見る」動画だけ表示' });
+
+const playButton = (title: string) => screen.getByRole('button', { name: `${title}を再生` });
 
 describe('Result', () => {
     beforeEach(() => {
@@ -72,6 +74,52 @@ describe('Result', () => {
 
         await userEvent.click(videoLink(0));
         expect(screen.getByText('よく見る').parentElement).toHaveTextContent('にんじんしりしり');
+    });
+
+    it('サムネイルを押すとサイト内で再生し、視聴1回と数える', async () => {
+        renderResult();
+        expect(screen.queryByTitle('にんじんしりしり')).not.toBeInTheDocument();
+
+        await userEvent.click(playButton('にんじんしりしり'));
+        expect(screen.getByTitle('にんじんしりしり')).toHaveAttribute(
+            'src',
+            expect.stringContaining('https://www.youtube-nocookie.com/embed/v1?'),
+        );
+        expect(screen.getByText('視聴済み').parentElement).toHaveTextContent('にんじんしりしり');
+        expect(localStorage.getItem(STORAGE_KEY)).toBe('{"v1":1}');
+    });
+
+    it('別の動画を再生すると、再生中の動画はサムネイルに戻る', async () => {
+        renderResult();
+
+        await userEvent.click(playButton('にんじんしりしり'));
+        await userEvent.click(playButton('オニオンスープ'));
+        expect(screen.getByTitle('オニオンスープ')).toBeInTheDocument();
+        expect(screen.queryByTitle('にんじんしりしり')).not.toBeInTheDocument();
+        expect(playButton('にんじんしりしり')).toBeInTheDocument();
+    });
+
+    it('同じ動画が複数の食材に出ても、押した方だけ再生する', async () => {
+        const shared = createVideo('v1', '共通の動画');
+        render(
+            <MemoryRouter
+                initialEntries={[{
+                    pathname: '/result',
+                    state: {
+                        results: [
+                            { ingredient: 'にんじん', rakutenRecipes: [], youtubeVideos: [shared] },
+                            { ingredient: 'たまねぎ', rakutenRecipes: [], youtubeVideos: [shared] },
+                        ],
+                    },
+                }]}
+            >
+                <Result />
+            </MemoryRouter>,
+        );
+
+        await userEvent.click(screen.getAllByRole('button', { name: '共通の動画を再生' })[0]);
+        expect(screen.getAllByTitle('共通の動画')).toHaveLength(1);
+        expect(playButton('共通の動画')).toBeInTheDocument();
     });
 
     it('中クリックは視聴に数え、右クリックは数えない', () => {
