@@ -52,8 +52,8 @@ services:
     image: dpage/pgadmin4
     container_name: cooking-web-pgadmin
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${DB_USER}
-      PGADMIN_DEFAULT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required in .env}
+      PGADMIN_DEFAULT_EMAIL:  ${PGADMIN_DEFAULT_EMAIL:?PGADMIN_DEFAULT_EMAIL is required in .env}
+      PGADMIN_DEFAULT_PASSWORD:  ${PGADMIN_DEFAULT_PASSWORD:?PGADMIN_DEFAULT_PASSWORD is required in .env}
     ports:
       - "5050:80"
     depends_on:

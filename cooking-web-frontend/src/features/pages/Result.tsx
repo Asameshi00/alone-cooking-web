@@ -9,6 +9,7 @@ import { useFavorites } from '../../hooks/useFavorites';
 import { useWatchHistory } from '../../hooks/useWatchHistory';
 import { DEMO_USER_ID } from '../../constants/user';
 import FavoriteButton from '../../components/FavoriteButton';
+import VideoPlayer from '../../components/VideoPlayer';
 
 interface ResultLocationState {
     results?: IngredientSearchResult[];
@@ -24,6 +25,8 @@ const Result: React.FC = () => {
 
     const { isWatched, isFrequentlyWatched, recordWatch } = useWatchHistory();
     const [showsFrequentOnly, setShowsFrequentOnly] = useState<boolean>(false);
+    // 再生中の動画のキー。同じ動画が複数の食材に出ることがあるため、食材名と組み合わせる
+    const [playingKey, setPlayingKey] = useState<string | null>(null);
 
     // お気に入りを取得
     useEffect(() => {
@@ -55,6 +58,12 @@ const Result: React.FC = () => {
             }))
             .filter((result) => result.youtubeVideos.length > 0)
         : results;
+
+    // サイト内で動画を再生する（再生中の動画は1本だけで、別の動画を再生すると切り替わる）
+    const playVideo = (key: string, videoId: string) => {
+        setPlayingKey(key);
+        recordWatch(videoId);
+    };
 
     if (results.length === 0) {
         return (
@@ -143,56 +152,59 @@ const Result: React.FC = () => {
                             <div>
                                 <h3 className="text-sm font-semibold text-gray-600 mb-2">動画</h3>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {result.youtubeVideos.map((video) => (
-                                        <div
-                                            key={video.videoId}
-                                            className={`rounded-md border p-3 ${isWatched(video.videoId) ? "border-gray-400 bg-gray-300" : "bg-gray-50"}`}
-                                        >
-                                            {isWatched(video.videoId) && <span className="sr-only">視聴済み</span>}
-                                            {isFrequentlyWatched(video.videoId) && (
-                                                <span className="mb-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                                                    よく見る
-                                                </span>
-                                            )}
-                                            <div className="flex items-start justify-between gap-2">
-                                                <h4 className="font-semibold">{video.title}</h4>
-                                                <FavoriteButton
-                                                    item={{
-                                                        kind: "video",
-                                                        item_id: video.videoId,
-                                                        title: video.title,
-                                                        description: video.description,
-                                                        url: video.url,
-                                                        image_url: video.thumbnailUrl,
-                                                    }}
-                                                    userId={DEMO_USER_ID}
-                                                    isFavorite={favoriteKeys.has(`video:${video.videoId}`)}
-                                                    onChange={(nowFavorite) => toggleKey(`video:${video.videoId}`, nowFavorite)}
-                                                />
-                                            </div>
-                                            <p className="text-sm text-gray-600 line-clamp-2">{video.description}</p>
-                                            {video.thumbnailUrl && (
-                                                <img
-                                                    src={video.thumbnailUrl}
-                                                    alt={video.title}
-                                                    className="mt-2 h-36 w-full object-cover rounded"
-                                                />
-                                            )}
-                                            <a
-                                                href={video.url}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                onClick={() => recordWatch(video.videoId)}
-                                                onAuxClick={(e) => {
-                                                    // 中クリックで開いた場合も数える（右クリックは開かないので除く）
-                                                    if (e.button === 1) recordWatch(video.videoId);
-                                                }}
-                                                className={`mt-2 inline-block underline ${isWatched(video.videoId) ? "text-blue-800" : "text-blue-600"}`}
+                                    {result.youtubeVideos.map((video) => {
+                                        const playerKey = `${result.ingredient}:${video.videoId}`;
+                                        const isPlaying = playingKey === playerKey;
+
+                                        return (
+                                            <div
+                                                key={video.videoId}
+                                                className={`rounded-md border p-3 ${isWatched(video.videoId) ? "border-gray-400 bg-gray-300" : "bg-gray-50"} ${isPlaying ? "sm:col-span-2" : ""}`}
                                             >
-                                                動画を見る
-                                            </a>
-                                        </div>
-                                    ))}
+                                                {isWatched(video.videoId) && <span className="sr-only">視聴済み</span>}
+                                                {isFrequentlyWatched(video.videoId) && (
+                                                    <span className="mb-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                                                        よく見る
+                                                    </span>
+                                                )}
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <h4 className="font-semibold">{video.title}</h4>
+                                                    <FavoriteButton
+                                                        item={{
+                                                            kind: "video",
+                                                            item_id: video.videoId,
+                                                            title: video.title,
+                                                            description: video.description,
+                                                            url: video.url,
+                                                            image_url: video.thumbnailUrl,
+                                                        }}
+                                                        userId={DEMO_USER_ID}
+                                                        isFavorite={favoriteKeys.has(`video:${video.videoId}`)}
+                                                        onChange={(nowFavorite) => toggleKey(`video:${video.videoId}`, nowFavorite)}
+                                                    />
+                                                </div>
+                                                <p className="text-sm text-gray-600 line-clamp-2">{video.description}</p>
+                                                <VideoPlayer
+                                                    video={video}
+                                                    isPlaying={isPlaying}
+                                                    onPlay={() => playVideo(playerKey, video.videoId)}
+                                                />
+                                                <a
+                                                    href={video.url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    onClick={() => recordWatch(video.videoId)}
+                                                    onAuxClick={(e) => {
+                                                        // 中クリックで開いた場合も数える（右クリックは開かないので除く）
+                                                        if (e.button === 1) recordWatch(video.videoId);
+                                                    }}
+                                                    className={`mt-2 inline-block underline ${isWatched(video.videoId) ? "text-blue-800" : "text-blue-600"}`}
+                                                >
+                                                    YouTubeで見る
+                                                </a>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}
