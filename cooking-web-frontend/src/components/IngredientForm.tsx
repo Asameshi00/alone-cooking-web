@@ -3,13 +3,13 @@
  */
 
 import React, { useState, useCallback } from 'react';
-import { resolveIngredient, useIngredientIconPreview } from '../hooks/useIngredientResolve';
-import { Ingredient } from '../types/ingredient';
+import { useIngredientIconPreview } from '../hooks/useIngredientResolve';
+import { AddIngredientsResult } from '../types/inventory';
 
 /** 食材追加のプロパティ **/
 interface IngredientFormProps {
-    /** 食材をまとめて追加し、追加済みだったために飛ばした食材名を返す */
-    addIngredients: (ingredients: Ingredient[]) => string[];
+    /** 食材をまとめて追加し、追加しなかった食材名を返す */
+    addIngredients: (names: string[]) => Promise<AddIngredientsResult>;
 }
 
 /** 入力をスペース（全角を含む）で区切って食材名の一覧にする。同じ食材が2回以上あれば1つにまとめる **/
@@ -18,6 +18,8 @@ const parseIngredientNames = (input: string): string[] => {
     return names.filter((name, index) =>
         names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index);
 };
+
+const quoteNames = (names: string[]): string => names.map((name) => `「${name}」`).join('');
 
 const IngredientForm: React.FC<IngredientFormProps> = ({ addIngredients }) => {
     const [ingredientName, setIngredientName] = useState<string>('');
@@ -41,20 +43,19 @@ const IngredientForm: React.FC<IngredientFormProps> = ({ addIngredients }) => {
 
         setIsSubmitting(true);
         try {
-            // プレビューの問い合わせ待ちに関係なく、追加する食材名でアイコンを確定させる
-            const newIngredients = await Promise.all(names.map(async (name) => {
-                const { icon } = await resolveIngredient(name);
-                return { name, icon };
-            }));
-            const duplicateNames = addIngredients(newIngredients);
-            if (duplicateNames.length < names.length) {
+            const { duplicateNames, failedNames } = await addIngredients(names);
+            if (failedNames.length > 0) {
+                // 追加できなかった食材だけを残し、そのまま再送できるようにする
+                setIngredientName(failedNames.join(' '));
+            } else if (duplicateNames.length < names.length) {
                 // 1つでも追加できたらフォームをクリア
                 setIngredientName('');
             }
-            // 重複した食材があればエラーメッセージで伝える
-            setErrorMessage(duplicateNames.length > 0
-                ? `${duplicateNames.map((name) => `「${name}」`).join('')}は既に追加されています`
-                : '');
+            // 追加しなかった食材があればエラーメッセージで伝える
+            setErrorMessage([
+                duplicateNames.length > 0 && `${quoteNames(duplicateNames)}は既に追加されています`,
+                failedNames.length > 0 && `${quoteNames(failedNames)}を追加できませんでした`,
+            ].filter(Boolean).join('。'));
         } finally {
             setIsSubmitting(false);
         }

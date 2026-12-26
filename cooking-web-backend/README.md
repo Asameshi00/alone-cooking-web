@@ -92,8 +92,8 @@ APP_ENV=dev
 | Method | Path | 概要 |
 |---|---|---|
 | `GET` | `/api/v1/health` | ヘルスチェック |
-| `GET` | `/api/v1/inventory` | 在庫一覧を取得する |
-| `POST` | `/api/v1/inventory` | 在庫を作成する |
+| `GET` | `/api/v1/inventory` | 在庫一覧を登録順に取得する（表示用アイコン付き） |
+| `POST` | `/api/v1/inventory` | 在庫を作成する（登録済みの食材なら既存の在庫を返す） |
 | `DELETE` | `/api/v1/inventory/{id}` | 在庫を削除する |
 | `POST` | `/api/v1/board/ingredients` | inventory_ids から食材名一覧を取得する |
 | `POST` | `/api/v1/board/search` | 食材名配列でレシピを並列検索する |
