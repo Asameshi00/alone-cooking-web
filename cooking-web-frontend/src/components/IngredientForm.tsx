@@ -4,18 +4,27 @@
 
 import React, { useState, useCallback } from 'react';
 import { resolveIngredient, useIngredientIconPreview } from '../hooks/useIngredientResolve';
+import { Ingredient } from '../types/ingredient';
 
 /** 食材追加のプロパティ **/
 interface IngredientFormProps {
-    addIngredient: (ingredient: string, icon: string) => boolean;
+    /** 食材をまとめて追加し、追加済みだったために飛ばした食材名を返す */
+    addIngredients: (ingredients: Ingredient[]) => string[];
 }
 
-const IngredientForm: React.FC<IngredientFormProps> = ({ addIngredient }) => {
+/** 入力をスペース（全角を含む）で区切って食材名の一覧にする。同じ食材が2回以上あれば1つにまとめる **/
+const parseIngredientNames = (input: string): string[] => {
+    const names = input.split(/\s+/).filter((name) => name !== '');
+    return names.filter((name, index) =>
+        names.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index);
+};
+
+const IngredientForm: React.FC<IngredientFormProps> = ({ addIngredients }) => {
     const [ingredientName, setIngredientName] = useState<string>('');
     const [errorMessage, setErrorMessage] = useState<string>('');
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-    // 入力中の食材名に対応するアイコン（表記ゆれの解決はバックエンドで行う）
-    const previewIcon = useIngredientIconPreview(ingredientName);
+    // 入力中（複数あるときは最後）の食材名に対応するアイコン（表記ゆれの解決はバックエンドで行う）
+    const previewIcon = useIngredientIconPreview(parseIngredientNames(ingredientName).at(-1) ?? '');
 
     const handleNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
         setIngredientName(event.target.value);
@@ -25,32 +34,36 @@ const IngredientForm: React.FC<IngredientFormProps> = ({ addIngredient }) => {
 
     const handleSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const name = ingredientName.trim();
-        if (!name || isSubmitting) {
+        const names = parseIngredientNames(ingredientName);
+        if (names.length === 0 || isSubmitting) {
             return;
         }
 
         setIsSubmitting(true);
         try {
             // プレビューの問い合わせ待ちに関係なく、追加する食材名でアイコンを確定させる
-            const { icon } = await resolveIngredient(name);
-            const isAdded = addIngredient(name, icon);
-            if (isAdded) {
-                // 追加成功時はフォームをクリア
+            const newIngredients = await Promise.all(names.map(async (name) => {
+                const { icon } = await resolveIngredient(name);
+                return { name, icon };
+            }));
+            const duplicateNames = addIngredients(newIngredients);
+            if (duplicateNames.length < names.length) {
+                // 1つでも追加できたらフォームをクリア
                 setIngredientName('');
-                setErrorMessage('');
-            } else {
-                // 重複時はエラーメッセージを表示
-                setErrorMessage('この食材は既に追加されています');
             }
+            // 重複した食材があればエラーメッセージで伝える
+            setErrorMessage(duplicateNames.length > 0
+                ? `${duplicateNames.map((name) => `「${name}」`).join('')}は既に追加されています`
+                : '');
         } finally {
             setIsSubmitting(false);
         }
-    }, [ingredientName, isSubmitting, addIngredient]);
+    }, [ingredientName, isSubmitting, addIngredients]);
 
 
     return (
         <div>
+            <p className="mb-1 text-xs text-gray-500">スペースで区切ると、まとめて追加できます</p>
             <form onSubmit={handleSubmit} className="flex gap-3 mb-4">
                 <div className="flex items-center gap-2">
                     {/* 入力中の食材名に対応するアイコンをプレビュー表示する */}

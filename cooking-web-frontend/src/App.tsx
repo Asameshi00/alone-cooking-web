@@ -10,20 +10,18 @@ const App: React.FC = () => {
     const [ingredients, setIngredients] = useState<Ingredient[]>([]);
     const [boardIngredients, setBoardIngredients] = useState<Ingredient[]>([]);
 
-    // 戻り値: 追加成功時はtrue、重複時はfalse
-    const addIngredient = useCallback((name: string, icon: string): boolean => {
-        let isAdded = false;
-        setIngredients((prevIngredients) => {
-            const isDuplicate = prevIngredients.some(
-                (ingredient) => ingredient.name.toLowerCase() === name.toLowerCase());
-            if (!isDuplicate) {
-                isAdded = true;
-                return [...prevIngredients, { name: name, icon: icon }];
-            }
-            return prevIngredients;
-        });
-        return isAdded;
-    }, []);
+    // 食材をまとめて追加する（追加済みの食材は飛ばす）
+    // 戻り値: 追加済みだったために飛ばした食材名
+    const addIngredients = useCallback((newIngredients: Ingredient[]): string[] => {
+        const isIncluded = (list: Ingredient[], name: string) =>
+            list.some((ingredient) => ingredient.name.toLowerCase() === name.toLowerCase());
+
+        setIngredients((prevIngredients) => [
+            ...prevIngredients,
+            ...newIngredients.filter(({ name }) => !isIncluded(prevIngredients, name)),
+        ]);
+        return newIngredients.filter(({ name }) => isIncluded(ingredients, name)).map(({ name }) => name);
+    }, [ingredients]);
 
     // filterメソッドを使用して、指定された食材を除外した新しい配列を作成
     const removeIngredient = useCallback((ingredientName: string) => {
@@ -64,7 +62,7 @@ const App: React.FC = () => {
                     removeFromBoard={removeFromBoard}
                 />
                 <Searcher ingredients={boardIngredients} />
-                <IngredientForm addIngredient={addIngredient} />
+                <IngredientForm addIngredients={addIngredients} />
                 <IngredientList ingredients={ingredients} removeIngredient={removeIngredient} />
             </div>
         </div>
