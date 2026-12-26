@@ -6,6 +6,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { IngredientSearchResult } from '../../types/recipe';
 import { useFavorites } from '../../hooks/useFavorites';
+import { useWatchHistory } from '../../hooks/useWatchHistory';
 import { DEMO_USER_ID } from '../../constants/user';
 import FavoriteButton from '../../components/FavoriteButton';
 
@@ -20,6 +21,9 @@ const Result: React.FC = () => {
     const { favorites, fetchFavorites } = useFavorites();
     // この画面で登録/解除した結果（キー → お気に入りかどうか）。取得済みの一覧に上書きして表示する
     const [toggledKeys, setToggledKeys] = useState<Map<string, boolean>>(new Map());
+
+    const { isWatched, isFrequentlyWatched, recordWatch } = useWatchHistory();
+    const [showsFrequentOnly, setShowsFrequentOnly] = useState<boolean>(false);
 
     // お気に入りを取得
     useEffect(() => {
@@ -40,6 +44,17 @@ const Result: React.FC = () => {
     const toggleKey = (key: string, nowFavorite: boolean) => {
         setToggledKeys((prev) => new Map(prev).set(key, nowFavorite));
     };
+
+    // 絞り込み中は「よく見る」の動画だけを残す（ラベルのないレシピと、残る動画がない食材は表示しない）
+    const visibleResults = showsFrequentOnly
+        ? results
+            .map((result) => ({
+                ...result,
+                rakutenRecipes: [],
+                youtubeVideos: result.youtubeVideos.filter((video) => isFrequentlyWatched(video.videoId)),
+            }))
+            .filter((result) => result.youtubeVideos.length > 0)
+        : results;
 
     if (results.length === 0) {
         return (
@@ -63,7 +78,20 @@ const Result: React.FC = () => {
                     お気に入りを見る
                 </Link>
 
-                {results.map((result) => (
+                <label className="mb-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-700">
+                    <input
+                        type="checkbox"
+                        checked={showsFrequentOnly}
+                        onChange={(e) => setShowsFrequentOnly(e.target.checked)}
+                    />
+                    「よく見る」動画だけ表示
+                </label>
+
+                {visibleResults.length === 0 && (
+                    <p className="text-sm text-gray-500">「よく見る」動画はこの検索結果にありません。</p>
+                )}
+
+                {visibleResults.map((result) => (
                     <section key={result.ingredient} className="mb-6">
                         <h2 className="text-lg font-semibold mb-2">{result.ingredient}</h2>
 
@@ -116,7 +144,16 @@ const Result: React.FC = () => {
                                 <h3 className="text-sm font-semibold text-gray-600 mb-2">動画</h3>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     {result.youtubeVideos.map((video) => (
-                                        <div key={video.videoId} className="rounded-md border bg-gray-50 p-3">
+                                        <div
+                                            key={video.videoId}
+                                            className={`rounded-md border p-3 ${isWatched(video.videoId) ? "border-gray-400 bg-gray-300" : "bg-gray-50"}`}
+                                        >
+                                            {isWatched(video.videoId) && <span className="sr-only">視聴済み</span>}
+                                            {isFrequentlyWatched(video.videoId) && (
+                                                <span className="mb-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                                                    よく見る
+                                                </span>
+                                            )}
                                             <div className="flex items-start justify-between gap-2">
                                                 <h4 className="font-semibold">{video.title}</h4>
                                                 <FavoriteButton
@@ -145,7 +182,12 @@ const Result: React.FC = () => {
                                                 href={video.url}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="mt-2 inline-block text-blue-600 underline"
+                                                onClick={() => recordWatch(video.videoId)}
+                                                onAuxClick={(e) => {
+                                                    // 中クリックで開いた場合も数える（右クリックは開かないので除く）
+                                                    if (e.button === 1) recordWatch(video.videoId);
+                                                }}
+                                                className={`mt-2 inline-block underline ${isWatched(video.videoId) ? "text-blue-800" : "text-blue-600"}`}
                                             >
                                                 動画を見る
                                             </a>
