@@ -1,32 +1,26 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import IngredientForm from "./components/IngredientForm";
 import IngredientList from "./components/InventoryList";
 import CuttingBoard from "./components/CuttingBoard";
 import { Ingredient } from "./types/ingredient";
 import Searcher from "./components/Searcher";
+import { DEMO_USER_ID } from "./constants/user";
+import { useInventory } from "./hooks/useInventory";
 
 const App: React.FC = () => {
-    const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+    const { items, loading, error, fetchInventory, addIngredients, removeItem } = useInventory();
     const [boardIngredients, setBoardIngredients] = useState<Ingredient[]>([]);
 
-    // 食材をまとめて追加する（追加済みの食材は飛ばす）
-    // 戻り値: 追加済みだったために飛ばした食材名
-    const addIngredients = useCallback((newIngredients: Ingredient[]): string[] => {
-        const isIncluded = (list: Ingredient[], name: string) =>
-            list.some((ingredient) => ingredient.name.toLowerCase() === name.toLowerCase());
+    // 保存済みの在庫を取得
+    useEffect(() => {
+        fetchInventory(DEMO_USER_ID);
+    }, [fetchInventory]);
 
-        setIngredients((prevIngredients) => [
-            ...prevIngredients,
-            ...newIngredients.filter(({ name }) => !isIncluded(prevIngredients, name)),
-        ]);
-        return newIngredients.filter(({ name }) => isIncluded(ingredients, name)).map(({ name }) => name);
-    }, [ingredients]);
-
-    // filterメソッドを使用して、指定された食材を除外した新しい配列を作成
-    const removeIngredient = useCallback((ingredientName: string) => {
-        setIngredients((prevIngredients) => prevIngredients.filter((ingredient) => ingredient.name !== ingredientName));
-    }, []);
+    const handleAddIngredients = useCallback(
+        (names: string[]) => addIngredients(names, DEMO_USER_ID),
+        [addIngredients],
+    );
 
     // まな板に食材を追加する（重複時は追加しない）
     const addToBoard = useCallback((ingredient: Ingredient) => {
@@ -62,8 +56,11 @@ const App: React.FC = () => {
                     removeFromBoard={removeFromBoard}
                 />
                 <Searcher ingredients={boardIngredients} />
-                <IngredientForm addIngredients={addIngredients} />
-                <IngredientList ingredients={ingredients} removeIngredient={removeIngredient} />
+                <IngredientForm addIngredients={handleAddIngredients} />
+                {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
+                {loading
+                    ? <p className="text-sm text-gray-600">読み込み中...</p>
+                    : <IngredientList items={items} removeItem={removeItem} />}
             </div>
         </div>
     );
