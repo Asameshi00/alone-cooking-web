@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
+import { API_BASE_URL } from "../constants/api";
 import { AISuggestion } from "../types/ai";
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 interface UseAiSuggestionReturn {
   suggestion: AISuggestion | null;

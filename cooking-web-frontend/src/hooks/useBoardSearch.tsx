@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { API_BASE_URL } from "../constants/api";
 import { BoardSearchResultRaw, IngredientSearchResult } from "../types/recipe";
 
 interface FetchOptions {
@@ -12,7 +13,6 @@ interface UseBoardSearchReturn {
   searchRecipes: (ingredientNames: string[], options?: FetchOptions) => Promise<IngredientSearchResult[]>;
 }
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 // まな板の食材から楽天レシピ・YouTube動画をまとめて検索するフック
 export const useBoardSearch = (): UseBoardSearchReturn => {

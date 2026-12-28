@@ -4,7 +4,6 @@
 
 from datetime import datetime
 from pydantic import BaseModel, Field
-from app.schemas.common import ORMBase
 
 # 在庫のスキーマ
 class InventoryCreate(BaseModel):
@@ -14,10 +13,11 @@ class InventoryCreate(BaseModel):
     unit: str = Field(default="個", min_length=1, max_length=30) # 単位
 
 # 在庫を取得するレスポンス
-class InventoryResponse(ORMBase):
+class InventoryResponse(BaseModel):
     id: int # 在庫ID
     user_id: int # ユーザーID
     ingredient_name: str # 食材名
+    icon: str # 表示用アイコン（絵文字）
     quantity: int # 数量
     unit: str # 単位
     created_at: datetime # 作成日時

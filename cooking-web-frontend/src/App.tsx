@@ -1,33 +1,26 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import IngredientForm from "./components/IngredientForm";
 import IngredientList from "./components/InventoryList";
 import CuttingBoard from "./components/CuttingBoard";
 import { Ingredient } from "./types/ingredient";
 import Searcher from "./components/Searcher";
+import { DEMO_USER_ID } from "./constants/user";
+import { useInventory } from "./hooks/useInventory";
 
 const App: React.FC = () => {
-    const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+    const { items, loading, error, fetchInventory, addIngredients, removeItem } = useInventory();
     const [boardIngredients, setBoardIngredients] = useState<Ingredient[]>([]);
 
-    // 戻り値: 追加成功時はtrue、重複時はfalse
-    const addIngredient = useCallback((name: string): boolean => {
-        let isAdded = false;
-        setIngredients((prevIngredients) => {
-            const isDuplicate = prevIngredients.some(
-                (ingredient) => ingredient.name.toLowerCase() === name.toLowerCase());
-            if (!isDuplicate) {
-                isAdded = true;
-                return [...prevIngredients, { name: name }];
-            }
-            return prevIngredients;
-        });
-        return isAdded;
-    }, []);
+    // 保存済みの在庫を取得
+    useEffect(() => {
+        fetchInventory(DEMO_USER_ID);
+    }, [fetchInventory]);
 
-    // filterメソッドを使用して、指定された食材を除外した新しい配列を作成
-    const removeIngredient = useCallback((ingredientName: string) => {
-        setIngredients((prevIngredients) => prevIngredients.filter((ingredient) => ingredient.name !== ingredientName));
-    }, []);
+    const handleAddIngredients = useCallback(
+        (names: string[]) => addIngredients(names, DEMO_USER_ID),
+        [addIngredients],
+    );
 
     // まな板に食材を追加する（重複時は追加しない）
     const addToBoard = useCallback((ingredient: Ingredient) => {
@@ -50,18 +43,24 @@ const App: React.FC = () => {
     return (
         <div className="container mx-auto p-4 max-w-2xl">
             <div className="bg-white shadow-md rounded-lg p-6">
-                <h1 className="text-2xl font-bold text-center mb-4">Cooking-Web</h1>
+                <h1 className="text-2xl font-bold text-center mb-4">Alone Cook</h1>
                 <p className="mb-4 text-center text-sm text-gray-600">
-                    食材からレシピ検索を行います
+                    一人暮らし向け自炊レシピ検索サイト
                 </p>
+                <Link to="/favorites" className="mb-4 inline-block text-blue-600 underline">
+                    お気に入りを見る
+                </Link>
                 <CuttingBoard
                     boardIngredients={boardIngredients}
                     addToBoard={addToBoard}
                     removeFromBoard={removeFromBoard}
                 />
                 <Searcher ingredients={boardIngredients} />
-                <IngredientForm addIngredient={addIngredient} />
-                <IngredientList ingredients={ingredients} removeIngredient={removeIngredient} />
+                <IngredientForm addIngredients={handleAddIngredients} />
+                {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
+                {loading
+                    ? <p className="text-sm text-gray-600">読み込み中...</p>
+                    : <IngredientList items={items} removeItem={removeItem} />}
             </div>
         </div>
     );

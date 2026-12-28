@@ -1,0 +1,5 @@
+# Windows で core.autocrlf=true のままクローンしても、Makefile とシェルスクリプトは LF のまま扱う
+# （CRLF になると make のレシピの行継続 `\` やシェルの構文が壊れる）
+Makefile text eol=lf
+*.mk     text eol=lf
+*.sh     text eol=lf

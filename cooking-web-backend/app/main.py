@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import board_router, favorites_router, health_router, inventory_router
+from app.api import board_router, favorites_router, health_router, ingredients_router, inventory_router
 from app.core.config import get_settings
 from app.db.init_db import init_db
 
@@ -39,3 +39,4 @@ app.include_router(health_router, prefix=settings.api_prefix)
 app.include_router(inventory_router, prefix=settings.api_prefix)
 app.include_router(board_router, prefix=settings.api_prefix)
 app.include_router(favorites_router, prefix=settings.api_prefix)
+app.include_router(ingredients_router, prefix=settings.api_prefix)
