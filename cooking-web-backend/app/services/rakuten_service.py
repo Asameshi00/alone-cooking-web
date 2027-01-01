@@ -26,6 +26,11 @@ class RakutenRecipeService:
         食材からレシピ検索を行う
         """
 
+        # 楽天APIを使わない設定の場合は呼び出さない
+        if not self.settings.rakuten_using_flag:
+            self.logger.info("楽天APIを使わない設定のため、レシピ検索をスキップします")
+            return []
+
         # APIとAffiliateIDの設定を検証する
         if not self.validate_rakuten_settings(): return []
 

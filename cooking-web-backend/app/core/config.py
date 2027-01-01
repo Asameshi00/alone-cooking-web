@@ -23,6 +23,7 @@ class Settings(BaseSettings):
 
     allowed_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"] # 許可するオリジン
 
+    rakuten_using_flag: bool = True # 楽天レシピAPIを使うかどうか（falseの場合は呼び出さない）
     rakuten_app_id: str | None = None # 楽天レシピAPIのアプリID
     rakuten_affiliate_id: str | None = None # 楽天レシピAPIのアフィリエイトID
 

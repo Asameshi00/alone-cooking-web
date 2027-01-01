@@ -70,6 +70,7 @@ RAKUTEN_AFFILIATE_ID=your_rakuten_affiliate_id
 YOUTUBE_API_KEY=your_youtube_api_key
 
 # 任意（デフォルト値あり）
+RAKUTEN_USING_FLAG=true
 DATABASE_URL=sqlite+aiosqlite:///./app.db
 ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 APP_ENV=dev
@@ -79,6 +80,7 @@ APP_ENV=dev
 |---|---|---|
 | `RAKUTEN_APP_ID` | 楽天レシピ API アプリ ID | [楽天 Developers](https://webservice.rakuten.co.jp/) |
 | `RAKUTEN_AFFILIATE_ID` | 楽天アフィリエイト ID | 楽天 Developers |
+| `RAKUTEN_USING_FLAG` | 楽天レシピ API を使うかどうか。`false` にすると呼び出さず、検索結果は動画だけになる（デフォルトは `true`） | - |
 | `YOUTUBE_API_KEY` | YouTube Data API v3 キー | [Google Cloud Console](https://console.cloud.google.com/) |
 
 4. 起動
